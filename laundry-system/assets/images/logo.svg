@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title">
+  <title id="title">Giọt nước giặt ủi</title>
+  <path fill="#1F4E9C" d="M64 7C52 25 27 52 27 76a37 37 0 0 0 74 0C101 52 76 25 64 7Z"/>
+  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="7" d="M43 77c8-7 15-7 23 0s15 7 23 0"/>
+  <path fill="none" stroke="#fff" stroke-linecap="round" stroke-width="5" opacity=".8" d="M48 91c5-4 9-4 14 0"/>
+</svg>
