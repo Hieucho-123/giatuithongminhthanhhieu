@@ -1,0 +1,4 @@
+_deployment/
+_deployment-backups/
+_hosting-staging-5.4/
+*.zip

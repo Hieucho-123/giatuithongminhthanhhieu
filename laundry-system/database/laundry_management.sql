@@ -72,6 +72,34 @@ CREATE TABLE IF NOT EXISTS DON_HANG (
     CONSTRAINT fk_don_hang_trang_thai FOREIGN KEY (ma_tt) REFERENCES TRANG_THAI(ma_tt) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS LICH_SU_TRANG_THAI (
+    ma_ls INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_dh INT UNSIGNED NOT NULL,
+    ma_tt TINYINT UNSIGNED NOT NULL,
+    ma_tk INT UNSIGNED NULL,
+    ghi_chu VARCHAR(255) NOT NULL DEFAULT '',
+    ngay_cap_nhat DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_lich_su_don_trang_thai (ma_dh, ma_tt),
+    INDEX idx_lich_su_don_cap_nhat (ma_dh, ngay_cap_nhat),
+    CONSTRAINT fk_lich_su_don FOREIGN KEY (ma_dh) REFERENCES DON_HANG(ma_dh) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_lich_su_trang_thai FOREIGN KEY (ma_tt) REFERENCES TRANG_THAI(ma_tt) ON DELETE RESTRICT ON UPDATE CASCADE,
+    CONSTRAINT fk_lich_su_tai_khoan FOREIGN KEY (ma_tk) REFERENCES TAI_KHOAN(ma_tk) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS THONG_BAO (
+    ma_tb INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    ma_kh INT UNSIGNED NOT NULL,
+    ma_dh INT UNSIGNED NOT NULL,
+    tieu_de VARCHAR(120) NOT NULL,
+    noi_dung VARCHAR(255) NOT NULL,
+    da_doc TINYINT(1) NOT NULL DEFAULT 0,
+    ngay_tao DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uq_thong_bao_don_hang (ma_dh),
+    INDEX idx_thong_bao_khach_doc_ngay (ma_kh, da_doc, ngay_tao),
+    CONSTRAINT fk_thong_bao_khach FOREIGN KEY (ma_kh) REFERENCES KHACH_HANG(ma_kh) ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT fk_thong_bao_don FOREIGN KEY (ma_dh) REFERENCES DON_HANG(ma_dh) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS CHI_TIET_DON_HANG (
     ma_ctdh INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     ma_dh INT UNSIGNED NOT NULL,
@@ -162,6 +190,21 @@ INSERT INTO DON_HANG (ma_dh,ma_kh,ma_nv,ma_tt,ngay_tao,ngay_hen_tra,tong_tien,gh
 (20,10,1,1,NOW(),DATE_ADD(NOW(),INTERVAL 3 DAY),120050,'Đơn mới tiếp nhận.')
 ON DUPLICATE KEY UPDATE ma_kh=VALUES(ma_kh), ma_nv=VALUES(ma_nv), ma_tt=VALUES(ma_tt), ngay_tao=VALUES(ngay_tao), ngay_hen_tra=VALUES(ngay_hen_tra), tong_tien=VALUES(tong_tien), ghi_chu=VALUES(ghi_chu);
 
+-- Lịch sử trạng thái minh họa cho các đơn mẫu; mỗi đơn chỉ có một lần ở mỗi bước.
+INSERT IGNORE INTO LICH_SU_TRANG_THAI (ma_dh,ma_tt,ma_tk,ghi_chu,ngay_cap_nhat)
+SELECT dh.ma_dh, tt.ma_tt, NULL, 'Dữ liệu mẫu: cập nhật tiến độ đơn hàng.',
+       DATE_ADD(dh.ngay_tao, INTERVAL (tt.ma_tt - 1) HOUR)
+FROM DON_HANG dh
+JOIN TRANG_THAI tt ON tt.ma_tt <= dh.ma_tt;
+
+-- Thông báo mẫu cho các đơn đã hoàn thành.
+INSERT IGNORE INTO THONG_BAO (ma_kh,ma_dh,tieu_de,noi_dung,da_doc,ngay_tao)
+SELECT dh.ma_kh, dh.ma_dh, 'Đơn hàng đã hoàn thành',
+       CONCAT('Đơn DH', LPAD(dh.ma_dh, 5, '0'), ' đã hoàn tất và sẵn sàng nhận tại tiệm.'),
+       0, NOW()
+FROM DON_HANG dh
+WHERE dh.ma_tt = 6;
+
 INSERT INTO CHI_TIET_DON_HANG (ma_ctdh,ma_dh,ma_dv,loai_do,khoi_luong,don_gia,thanh_tien) VALUES
 (1,1,6,'Quần áo thường',4.00,40000,160000),(2,2,1,'Quần áo thường',5.00,25000,125000),
 (3,3,3,'Áo khoác',3.00,60000,180000),(4,4,5,'Áo sơ mi',6.00,20000,120000),
@@ -176,23 +219,23 @@ INSERT INTO CHI_TIET_DON_HANG (ma_ctdh,ma_dh,ma_dv,loai_do,khoi_luong,don_gia,th
 ON DUPLICATE KEY UPDATE ma_dh=VALUES(ma_dh), ma_dv=VALUES(ma_dv), loai_do=VALUES(loai_do), khoi_luong=VALUES(khoi_luong), don_gia=VALUES(don_gia), thanh_tien=VALUES(thanh_tien);
 
 INSERT INTO THANH_TOAN (ma_thanh_toan,ma_dh,phuong_thuc,so_tien,trang_thai,ngay_thanh_toan) VALUES
-(1,1,'tien_mat',160000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 8 DAY)),
-(2,2,'chuyen_khoan',125000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 6 DAY)),
-(3,3,'tien_mat',180000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 4 DAY)),
+(1,1,'tien_mat',160000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 0 DAY)),
+(2,2,'chuyen_khoan',125000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 1 DAY)),
+(3,3,'tien_mat',180000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 2 DAY)),
 (4,4,'tien_mat',120000,'chua_thanh_toan',NULL),
 (5,5,'tien_mat',95940,'chua_thanh_toan',NULL),
 (6,6,'tien_mat',140000,'chua_thanh_toan',NULL),
 (7,7,'tien_mat',75000,'chua_thanh_toan',NULL),
 (8,8,'tien_mat',200000,'chua_thanh_toan',NULL),
-(9,9,'tien_mat',80000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 8 DAY)),
-(10,10,'chuyen_khoan',160000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 6 DAY)),
+(9,9,'tien_mat',80000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 3 DAY)),
+(10,10,'chuyen_khoan',160000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 4 DAY)),
 (11,11,'tien_mat',105000,'chua_thanh_toan',NULL),
 (12,12,'tien_mat',120000,'chua_thanh_toan',NULL),
 (13,13,'tien_mat',60000,'chua_thanh_toan',NULL),
 (14,14,'tien_mat',140000,'chua_thanh_toan',NULL),
 (15,15,'tien_mat',100000,'chua_thanh_toan',NULL),
-(16,16,'tien_mat',80000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 7 DAY)),
-(17,17,'tien_mat',200000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 4 DAY)),
+(16,16,'tien_mat',80000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 5 DAY)),
+(17,17,'tien_mat',200000,'da_thanh_toan',DATE_SUB(NOW(),INTERVAL 6 DAY)),
 (18,18,'tien_mat',90000,'chua_thanh_toan',NULL),
 (19,19,'tien_mat',79920,'chua_thanh_toan',NULL),
 (20,20,'tien_mat',120050,'chua_thanh_toan',NULL)

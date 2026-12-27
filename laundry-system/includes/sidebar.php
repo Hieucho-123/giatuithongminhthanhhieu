@@ -24,6 +24,7 @@ $customerMenu = [
     ['Tổng quan', 'customer/dashboard.php', 'bi-house'],
     ['Đặt đơn', 'customer/create-order.php', 'bi-plus-square'],
     ['Đơn của tôi', 'customer/my-orders.php', 'bi-bag-check'],
+    ['Thông báo', 'customer/notifications.php', 'bi-bell'],
 ];
 $menu = $role === 'admin' ? $adminMenu : ($role === 'nhanvien' ? $staffMenu : $customerMenu);
 $currentPath = str_replace('\\', '/', (string)($_SERVER['PHP_SELF'] ?? ''));
